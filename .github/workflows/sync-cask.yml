@@ -1,0 +1,51 @@
+name: Sync cask
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sync Casks/berth.rb from the latest stable release
+        run: |
+          set -euo pipefail
+          release_json="$(curl -fsSL \
+            -H 'Accept: application/vnd.github+json' \
+            -H 'User-Agent: berth-cask-sync' \
+            https://api.github.com/repos/berth-labs/berth/releases/latest)"
+          tag="$(printf '%s' "$release_json" | jq -r '.tag_name // empty')"
+          draft="$(printf '%s' "$release_json" | jq -r '.draft // false')"
+          prerelease="$(printf '%s' "$release_json" | jq -r '.prerelease // false')"
+          if [[ -z "$tag" ]]; then
+            echo "No published release found yet."
+            exit 1
+          fi
+          if [[ "$draft" == "true" || "$prerelease" == "true" ]]; then
+            echo "Latest release $tag is a draft or prerelease; keeping current cask."
+            exit 0
+          fi
+          asset_url="$(printf '%s' "$release_json" | jq -r '.assets[] | select(.name == "berth.rb") | .browser_download_url' | head -n 1)"
+          if [[ -z "$asset_url" ]]; then
+            echo "Release $tag has no berth.rb asset." >&2
+            exit 1
+          fi
+          mkdir -p Casks
+          curl -fsSL -H 'User-Agent: berth-cask-sync' "$asset_url" -o Casks/berth.rb
+          if git diff --quiet -- Casks/berth.rb && git diff --cached --quiet -- Casks/berth.rb; then
+            echo "Casks/berth.rb is already up to date ($tag)."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/berth.rb
+          git commit -m "Update Berth cask to ${tag#v}"
+          git push
+          echo "Updated Casks/berth.rb to $tag."
