@@ -7,7 +7,7 @@ cask "berth" do
   desc "Browse, migrate and share AI coding sessions across harnesses"
   homepage "https://github.com/berth-labs/berth"
 
-  depends_on macos: ">= :tahoe"
+  depends_on macos: :tahoe
 
   app "Berth.app"
 

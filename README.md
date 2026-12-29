@@ -6,14 +6,11 @@ Homebrew tap for [**Berth**](https://github.com/berth-labs/berth) — a local-fi
 
 ```sh
 brew tap berth-labs/berth
+brew trust berth-labs/berth
 brew install --cask berth-labs/berth/berth
 ```
 
-Or in one line:
-
-```sh
-brew install --cask berth-labs/berth/berth
-```
+Homebrew requires trusting third-party taps before installing from them; `brew trust berth-labs/berth` grants that trust once.
 
 ## Upgrade
 
